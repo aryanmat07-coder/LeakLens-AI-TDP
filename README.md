@@ -10,6 +10,14 @@ Try LeakLens AI here:
 
 https://leaklens-ai-tdp-nadk7qdp4dujnhyuivpajq.streamlit.app/
 
+
+## 📸 Application Preview
+
+### Business Expense Dashboard
+
+![LeakLens AI Dashboard](screenshots/dashboard.png)
+
+
 ## 📂 Source Code
 
 GitHub Repository: https://github.com/aryanmat07-coder/LeakLens-AI-TDP
