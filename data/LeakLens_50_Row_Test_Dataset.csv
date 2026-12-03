@@ -1,0 +1,51 @@
+Invoice_ID,Date,Supplier,Item,Quantity,Unit_Price,Total_Amount
+INV1001,2026-01-05,ABC Traders,Wheat Flour,7,38,266
+INV1002,2026-01-06,Sharma Wholesale,Cleaning Liquid,25,99,2475
+INV1046,2026-01-06,ABC Traders,Sugar,10,45,450
+INV1003,2026-01-08,Metro Supplies,Plastic Containers,7,15,105
+INV1004,2026-01-10,Jaipur Packaging Co.,Cooking Oil,23,143,3289
+INV1005,2026-01-11,FreshMart Distributors,Printer Paper,24,217,5208
+INV1005,2026-01-11,FreshMart Distributors,Printer Paper,24,217,5208
+INV1006,2026-01-13,Prime Office Solutions,Coffee,24,306,7344
+INV1007,2026-01-15,ABC Traders,Rice,26,61,1586
+INV1008,2026-01-16,Sharma Wholesale,Packaging Boxes,16,25,400
+INV1009,2026-01-18,Metro Supplies,Tea,25,187,4675
+INV1010,2026-01-20,Jaipur Packaging Co.,Sugar,21,45,945
+INV1011,2026-01-22,FreshMart Distributors,Wheat Flour,16,38,608
+INV1012,2026-01-23,Prime Office Solutions,Cleaning Liquid,10,90,900
+INV1013,2026-01-25,ABC Traders,Plastic Containers,27,16,432
+INV1014,2026-01-27,Sharma Wholesale,Cooking Oil,26,139,3614
+INV1015,2026-01-28,Metro Supplies,Printer Paper,23,222,5106
+INV1016,2026-01-30,Jaipur Packaging Co.,Coffee,14,335,4690
+INV1017,2026-02-01,FreshMart Distributors,Rice,22,60,1320
+INV1018,2026-02-02,Prime Office Solutions,Packaging Boxes,25,24,600
+INV1019,2026-02-04,ABC Traders,Tea,17,173,2941
+INV1020,2026-02-06,Sharma Wholesale,Sugar,6,46,276
+INV1021,2026-02-08,Metro Supplies,Wheat Flour,28,40,1120
+INV1022,2026-02-09,Jaipur Packaging Co.,Cleaning Liquid,24,93,2232
+INV1023,2026-02-11,FreshMart Distributors,Plastic Containers,28,16,448
+INV1024,2026-02-13,Prime Office Solutions,Cooking Oil,14,130,1820
+INV1025,2026-02-14,ABC Traders,Printer Paper,17,209,3553
+INV1026,2026-02-16,Sharma Wholesale,Coffee,8,310,2480
+INV1027,2026-02-18,Metro Supplies,Rice,19,62,1178
+INV1028,2026-02-19,Jaipur Packaging Co.,Packaging Boxes,22,25,550
+INV1029,2026-02-21,FreshMart Distributors,Tea,21,176,3696
+INV1030,2026-02-23,Prime Office Solutions,Sugar,23,47,1081
+INV1031,2026-02-25,ABC Traders,Wheat Flour,16,37,592
+INV1032,2026-02-26,Sharma Wholesale,Cleaning Liquid,25,93,2325
+INV1033,2026-02-28,Metro Supplies,Plastic Containers,11,15,165
+INV1034,2026-03-02,Jaipur Packaging Co.,Cooking Oil,22,130,2860
+INV1035,2026-03-03,FreshMart Distributors,Printer Paper,25,217,5425
+INV1036,2026-03-05,Prime Office Solutions,Coffee,5,326,1630
+INV1037,2026-03-07,ABC Traders,Rice,17,64,1088
+INV1038,2026-03-08,Sharma Wholesale,Packaging Boxes,23,24,552
+INV1039,2026-03-10,Metro Supplies,Tea,18,172,3096
+INV1040,2026-03-12,Jaipur Packaging Co.,Sugar,19,43,817
+INV1041,2026-03-14,FreshMart Distributors,Wheat Flour,16,38,608
+INV1042,2026-03-15,Prime Office Solutions,Cleaning Liquid,22,96,2112
+INV1043,2026-03-17,ABC Traders,Plastic Containers,7,16,112
+INV1044,2026-03-19,Sharma Wholesale,Cooking Oil,24,136,3264
+INV1045,2026-03-20,Metro Supplies,Printer Paper,7,205,1435
+INV1047,2026-03-25,ABC Traders,Sugar,10,65,650
+INV1048,2026-03-27,Metro Supplies,Printer Paper,20,100,2400
+INV1049,2026-03-29,FreshMart Distributors,Coffee,100,320,32000

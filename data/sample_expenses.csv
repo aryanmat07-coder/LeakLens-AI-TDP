@@ -1,0 +1,9 @@
+Invoice_ID	Date	Supplier	Item	Quantity	Unit_Price	Total_Amount
+INV001	01-10-2026	ABC Traders	Sugar	10	45	450
+INV001	01-10-2026	ABC Traders	Sugar	10	45	450
+INV002	02-10-2026	XYZ Foods	Oil	5	150	750
+INV003	03-10-2026	ABC Traders	Sugar	10	65	650
+INV004	04-10-2026	Fresh Supply	Rice	20	50	1000
+INV005	05-10-2026	XYZ Foods	Oil	5	150	750
+INV006	06-10-2026	Big Supplier	Special Items	100	100	10000
+INV007	07-10-2026	Fresh Supply	Rice	20	50	1200
