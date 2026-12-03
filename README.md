@@ -3,6 +3,18 @@
 
 **LeakLens AI** is an AI-inspired Business Expense Intelligence System built with Python and Streamlit. It helps businesses analyze expense records, identify unusual transactions, detect duplicate invoices, and highlight potential cost leakages.
 
+
+## 🌐 Live Demo
+
+Try LeakLens AI here:
+
+https://leaklens-ai-tdp-nadk7qdp4dujnhyuivpajq.streamlit.app/
+
+## 📂 Source Code
+
+GitHub Repository: https://github.com/aryanmat07-coder/LeakLens-AI-TDP
+
+
 ## 🚀 Features
 
 - **Expense Dashboard:** View expense summaries and key business metrics.
