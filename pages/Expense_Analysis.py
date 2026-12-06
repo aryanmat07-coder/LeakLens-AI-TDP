@@ -27,6 +27,10 @@ from xml.sax.saxutils import escape
 st.title("🔍 Expense Intelligence Analysis")
 st.caption("Identify potential billing issues and unusual expenses.")
 
+from upload_manager import render_upload_center
+
+render_upload_center()
+
 if "expense_df" not in st.session_state:
     st.warning("Please upload your expense file from the Home page first.")
     st.stop()
