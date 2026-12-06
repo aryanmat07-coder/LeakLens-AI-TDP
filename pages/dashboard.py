@@ -10,6 +10,10 @@ import plotly.express as px
 st.title("📊 Business Expense Dashboard")
 st.caption("Your business expense overview")
 
+from upload_manager import render_upload_center
+
+render_upload_center()
+
 
 # ---------------------------------
 # 2. CHECK UPLOADED DATA
