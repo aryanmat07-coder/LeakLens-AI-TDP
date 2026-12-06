@@ -16,6 +16,10 @@ st.caption(
     "and downloadable reports."
 )
 
+from upload_manager import render_upload_center
+
+render_upload_center()
+
 # -----------------------------------------
 # 2. CHECK AND LOAD DATA
 # -----------------------------------------
