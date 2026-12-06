@@ -1,8 +1,13 @@
-
 streamlit
 pandas
 numpy
 plotly
 openpyxl
-matplotlib
+xlrd
+pdfplumber
+pymupdf
+pytesseract
+Pillow
+python-docx
 reportlab
+matplotlib

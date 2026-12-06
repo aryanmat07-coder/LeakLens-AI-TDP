@@ -1,8 +1,10 @@
-
 import streamlit as st
 import pandas as pd
 import numpy as np
 import plotly.express as px
+
+from upload_manager import render_upload_center
+
 
 # ---------------------------------
 # 1. PAGE CONFIGURATION
@@ -16,12 +18,11 @@ st.set_page_config(
 
 
 # ---------------------------------
-# PROFESSIONAL UI STYLING
+# 2. PROFESSIONAL UI STYLING
 # ---------------------------------
 
 st.markdown("""
 <style>
-
 .main {
     background-color: #0E1117;
 }
@@ -74,67 +75,38 @@ h2, h3 {
     border-radius: 8px;
     font-weight: 600;
 }
-
 </style>
 """, unsafe_allow_html=True)
 
 
 # ---------------------------------
-# 2. CUSTOM HEADER
+# 3. CUSTOM HEADER
 # ---------------------------------
 
 st.title("🔍 LeakLens AI")
 st.subheader("Find the Money Your Business Is Losing.")
 
-st.write(
-    "AI-Powered Business Expense Intelligence System"
-)
-
+st.write("AI-Powered Business Expense Intelligence System")
 st.divider()
 
-# ---------------------------------
-# 3. FILE UPLOAD
-# ---------------------------------
-
-st.sidebar.header("Upload Expense Data")
-
-uploaded_file = st.sidebar.file_uploader(
-    "Upload CSV or Excel file",
-    type=["csv", "xlsx"]
-)
-
 
 # ---------------------------------
-# 4. LOAD DATA
+# 4. SHARED FILE UPLOADER
 # ---------------------------------
 
-if uploaded_file is not None:
+# The same upload component is also used by the other pages.
+# It stores the processed dataframe in st.session_state["expense_df"].
+render_upload_center()
 
-    try:
-        if uploaded_file.name.endswith(".csv"):
-            df = pd.read_csv(
-                uploaded_file,
-                sep=None,
-                engine="python",
-                encoding="utf-8-sig"
-            )
-        else:
-            df = pd.read_excel(uploaded_file)
+df = st.session_state.get("expense_df")
 
-        st.success("File uploaded successfully!")
-
-    except Exception as e:
-        st.error(f"Unable to read file: {e}")
-        st.stop()
-
-else:
-    st.info("Please upload an expense CSV or Excel file.")
+if df is None or not isinstance(df, pd.DataFrame) or df.empty:
+    st.info("Upload a supported expense file to start the analysis.")
     st.stop()
 
 
-
 # ---------------------------------
-# 5. VALIDATE COLUMNS
+# 5. VALIDATE AND PREPARE DATA
 # ---------------------------------
 
 required_columns = [
@@ -147,74 +119,70 @@ required_columns = [
     "Total_Amount"
 ]
 
-# Clean column names
-df.columns = (
-    df.columns.astype(str)
-    .str.replace("\ufeff", "", regex=False)
-    .str.strip()
-)
+df = df.copy()
 
+# Standard column names are expected from upload_manager.py.
 missing_columns = [
-    col for col in required_columns
-    if col not in df.columns
+    column for column in required_columns
+    if column not in df.columns
 ]
 
 if missing_columns:
-
     st.error(
-        f"Missing columns: {', '.join(missing_columns)}"
+        "The extracted data is missing required fields: "
+        + ", ".join(missing_columns)
     )
-
-    st.write("Columns detected in your file:")
-    st.write(list(df.columns))
-
     st.info(
-        "Please check your CSV or Excel column names."
+        "Please upload a structured expense file or a readable invoice "
+        "containing the required information."
     )
-
     st.stop()
 
+# Clean and convert fields without inventing missing values.
+df["Date"] = pd.to_datetime(df["Date"], errors="coerce")
 
-# ---------------------------------
-# 6. DATA CLEANING
-# ---------------------------------
+for column in ["Quantity", "Unit_Price", "Total_Amount"]:
+    df[column] = pd.to_numeric(df[column], errors="coerce")
 
-df = df.copy()
+for column in ["Invoice_ID", "Supplier", "Item"]:
+    df[column] = df[column].astype("string").str.strip()
 
-df["Date"] = pd.to_datetime(
-    df["Date"], errors="coerce"
-)
-
-for col in ["Quantity", "Unit_Price", "Total_Amount"]:
-    df[col] = pd.to_numeric(
-        df[col], errors="coerce"
-    )
-
-df["Invoice_ID"] = df["Invoice_ID"].astype("string").str.strip()
-df["Supplier"] = df["Supplier"].astype("string").str.strip()
-df["Item"] = df["Item"].astype("string").str.strip()
-
-df = df.dropna(
-    subset=required_columns
-)
+# Keep records with valid numeric expense values.
+# Missing invoice/date text is not fabricated; date-based charts skip missing dates.
+df = df.dropna(subset=["Quantity", "Unit_Price", "Total_Amount"])
 
 df = df[
-    (df["Quantity"] > 0) &
-    (df["Unit_Price"] >= 0) &
-    (df["Total_Amount"] >= 0)
-]
+    (df["Quantity"] > 0)
+    & (df["Unit_Price"] >= 0)
+    & (df["Total_Amount"] >= 0)
+].copy()
 
 if df.empty:
-    st.error("No valid records found in this file.")
+    st.error("No valid expense records could be analysed from this file.")
     st.stop()
 
-# Save cleaned data for other pages
+# Keep the cleaned dataframe available to all other pages.
 st.session_state["expense_df"] = df.copy()
 
+# Show a note for files parsed from invoices/documents/images.
+upload_filename = st.session_state.get("upload_filename", "")
+upload_kind = st.session_state.get("upload_kind", "")
+
+if upload_kind == "invoice":
+    st.info(
+        "Invoice data was extracted from the uploaded document. "
+        "Check the extracted fields and values before relying on the analysis. "
+        "If item-level details were not available, the invoice total may be "
+        "represented as one unitemized record."
+    )
+
+
 # ---------------------------------
-# 7. DUPLICATE DETECTION
+# 6. DUPLICATE DETECTION
 # ---------------------------------
 
+# Multiple item rows can belong to one invoice. Therefore, repeated
+# Invoice_ID + Supplier pairs are only flagged for review, not declared fraud.
 duplicates = df[
     df.duplicated(
         subset=["Invoice_ID", "Supplier"],
@@ -222,14 +190,15 @@ duplicates = df[
     )
 ].copy()
 
+
 # ---------------------------------
-# 8. PRICE COMPARISON
+# 7. PRICE COMPARISON
 # ---------------------------------
 
-df = df.sort_values("Date").copy()
+df = df.sort_values("Date", na_position="last").copy()
 
 df["Previous_Price"] = (
-    df.groupby(["Supplier", "Item"])["Unit_Price"]
+    df.groupby(["Supplier", "Item"], dropna=False)["Unit_Price"]
     .shift(1)
 )
 
@@ -246,8 +215,9 @@ price_alerts = df[
     df["Price_Increase_Percent"] > 10
 ].copy()
 
+
 # ---------------------------------
-# 9. UNUSUAL SPENDING DETECTION
+# 8. UNUSUAL SPENDING DETECTION
 # ---------------------------------
 
 average_spending = df["Total_Amount"].mean()
@@ -256,37 +226,33 @@ std_spending = df["Total_Amount"].std()
 if pd.isna(std_spending):
     std_spending = 0
 
-spending_limit = (
-    average_spending + (2 * std_spending)
-)
+spending_limit = average_spending + (2 * std_spending)
 
 unusual_spending = df[
     df["Total_Amount"] > spending_limit
 ].copy()
 
+
 # ---------------------------------
-# 10. AMOUNT MISMATCH DETECTION
+# 9. AMOUNT MISMATCH DETECTION
 # ---------------------------------
 
-df["Expected_Amount"] = (
-    df["Quantity"] * df["Unit_Price"]
-)
+df["Expected_Amount"] = df["Quantity"] * df["Unit_Price"]
 
-df["Amount_Mismatch"] = (
-    ~np.isclose(
-        df["Total_Amount"],
-        df["Expected_Amount"],
-        rtol=0.001,
-        atol=0.01
-    )
+df["Amount_Mismatch"] = ~np.isclose(
+    df["Total_Amount"],
+    df["Expected_Amount"],
+    rtol=0.001,
+    atol=0.01
 )
 
 mismatch_records = df[
     df["Amount_Mismatch"]
 ].copy()
 
+
 # ---------------------------------
-# 11. DASHBOARD METRICS
+# 10. DASHBOARD METRICS
 # ---------------------------------
 
 st.header("📊 Business Expense Dashboard")
@@ -298,13 +264,14 @@ col1.metric(
     f"₹{df['Total_Amount'].sum():,.2f}"
 )
 
+valid_invoice_ids = df["Invoice_ID"].dropna()
 col2.metric(
     "Total Invoices",
-    f"{df['Invoice_ID'].nunique():,}"
+    f"{valid_invoice_ids.nunique():,}"
 )
 
 col3.metric(
-    "Possible Duplicates",
+    "Possible Duplicate Records",
     len(duplicates)
 )
 
@@ -315,8 +282,9 @@ col4.metric(
 
 st.divider()
 
+
 # ---------------------------------
-# 12. CHARTS
+# 11. CHARTS
 # ---------------------------------
 
 st.subheader("📈 Expense Analysis")
@@ -324,54 +292,62 @@ st.subheader("📈 Expense Analysis")
 chart1, chart2 = st.columns(2)
 
 with chart1:
-
     supplier_expenses = (
-        df.groupby("Supplier")["Total_Amount"]
+        df.dropna(subset=["Supplier"])
+        .groupby("Supplier")["Total_Amount"]
         .sum()
         .reset_index()
     )
 
-    fig1 = px.bar(
-        supplier_expenses,
-        x="Supplier",
-        y="Total_Amount",
-        title="Supplier-wise Expenses",
-        color="Total_Amount"
-    )
+    if supplier_expenses.empty:
+        st.info("Supplier-wise chart is unavailable because supplier names are missing.")
+    else:
+        fig1 = px.bar(
+            supplier_expenses,
+            x="Supplier",
+            y="Total_Amount",
+            title="Supplier-wise Expenses",
+            color="Total_Amount"
+        )
 
-    st.plotly_chart(
-        fig1,
-        use_container_width=True
-    )
+        st.plotly_chart(
+            fig1,
+            use_container_width=True
+        )
 
 with chart2:
+    dated_expenses = df.dropna(subset=["Date"]).copy()
 
-    monthly_expenses = (
-        df.assign(
-            Month=df["Date"].dt.to_period("M").astype(str)
+    if dated_expenses.empty:
+        st.info("Monthly trend is unavailable because valid dates were not extracted.")
+    else:
+        monthly_expenses = (
+            dated_expenses.assign(
+                Month=dated_expenses["Date"].dt.to_period("M").astype(str)
+            )
+            .groupby("Month")["Total_Amount"]
+            .sum()
+            .reset_index()
         )
-        .groupby("Month")["Total_Amount"]
-        .sum()
-        .reset_index()
-    )
 
-    fig2 = px.line(
-        monthly_expenses,
-        x="Month",
-        y="Total_Amount",
-        markers=True,
-        title="Monthly Expense Trend"
-    )
+        fig2 = px.line(
+            monthly_expenses,
+            x="Month",
+            y="Total_Amount",
+            markers=True,
+            title="Monthly Expense Trend"
+        )
 
-    st.plotly_chart(
-        fig2,
-        use_container_width=True
-    )
+        st.plotly_chart(
+            fig2,
+            use_container_width=True
+        )
 
 st.divider()
 
+
 # ---------------------------------
-# 13. ALERTS SECTION
+# 12. ALERTS SECTION
 # ---------------------------------
 
 st.header("🚨 Expense Intelligence Alerts")
@@ -384,14 +360,14 @@ tab1, tab2, tab3, tab4 = st.tabs([
 ])
 
 with tab1:
-
-    st.subheader("Possible Duplicate Invoices")
+    st.subheader("Possible Duplicate Invoice References")
 
     if duplicates.empty:
-        st.success("No possible duplicate records found.")
+        st.success("No possible duplicate invoice references found.")
     else:
         st.warning(
-            f"{len(duplicates)} records need review."
+            f"{len(duplicates)} records share an Invoice ID and Supplier. "
+            "Review them; multiple line items can legitimately belong to one invoice."
         )
         st.dataframe(
             duplicates,
@@ -399,15 +375,15 @@ with tab1:
         )
 
 with tab2:
-
     st.subheader("Supplier Price Changes")
 
     if price_alerts.empty:
         st.success("No significant price increases found.")
-    else:
-        st.warning(
-            f"{len(price_alerts)} price alerts found."
+        st.caption(
+            "Price comparison requires multiple records for the same supplier and item."
         )
+    else:
+        st.warning(f"{len(price_alerts)} price alerts found.")
         st.dataframe(
             price_alerts[
                 [
@@ -423,30 +399,24 @@ with tab2:
         )
 
 with tab3:
-
     st.subheader("Unusual Spending")
 
     if unusual_spending.empty:
-        st.success("No unusual spending detected.")
+        st.success("No unusual spending detected using the current dataset threshold.")
     else:
-        st.warning(
-            f"{len(unusual_spending)} records need review."
-        )
+        st.warning(f"{len(unusual_spending)} records need review.")
         st.dataframe(
             unusual_spending,
             use_container_width=True
         )
 
 with tab4:
-
     st.subheader("Amount Calculation Mismatch")
 
     if mismatch_records.empty:
         st.success("No amount mismatches found.")
     else:
-        st.warning(
-            f"{len(mismatch_records)} mismatches found."
-        )
+        st.warning(f"{len(mismatch_records)} mismatches found.")
         st.dataframe(
             mismatch_records,
             use_container_width=True
@@ -454,8 +424,9 @@ with tab4:
 
 st.divider()
 
+
 # ---------------------------------
-# 14. DOWNLOAD REPORT
+# 13. DOWNLOAD REPORT
 # ---------------------------------
 
 st.header("📥 Download Analysis Report")
@@ -469,8 +440,9 @@ st.download_button(
     mime="text/csv"
 )
 
+
 # ---------------------------------
-# 15. FOOTER
+# 14. FOOTER
 # ---------------------------------
 
 st.divider()
